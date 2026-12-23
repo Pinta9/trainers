@@ -15,7 +15,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #ffd23f;outline-offse
 const $=i=>document.getElementById(i),KEY='tr-app-key',VER='tr-app-ver',CN='tr-content';
 const say=t=>$('msg').textContent=t,b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-const TY={html:'text/html; charset=utf-8',jpg:'image/jpeg',png:'image/png'};
+const TY={html:'text/html; charset=utf-8',jpg:'image/jpeg',png:'image/png',js:'text/javascript; charset=utf-8'};
 const home=new URL('app/index.html',location).href;
 const have=async()=>'caches'in self&&!!(await caches.match(home));
 const open_=()=>location.replace('app/');
