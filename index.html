@@ -1,46 +1,57 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>Тренажери</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Тренажери"><meta name="theme-color" content="#14323b">
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#14323b;color:#fff;font:17px/1.5 -apple-system,system-ui,sans-serif;padding:24px}
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Тренажери"><meta name="theme-color" content="#06131f">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#06131f;color:#fff;font:17px/1.5 -apple-system,system-ui,sans-serif;padding:24px}
 main{width:100%;max-width:380px;text-align:center}img{width:104px;height:104px;border-radius:24px}h1{font-size:30px;margin:16px 0 4px}p{margin:8px 0;color:#cfe0e4}
 label{display:block;text-align:left;font-weight:600;margin:18px 0 6px;color:#fff}input{width:100%;font-size:18px;padding:13px 14px;border-radius:12px;border:2px solid #6d8b93;background:#fff;color:#111}
 button{width:100%;margin-top:12px;min-height:50px;border:0;border-radius:12px;background:#ff6b1a;color:#111;font:700 18px -apple-system,system-ui,sans-serif}button:disabled{opacity:.6}
-input:focus-visible,button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}#msg{min-height:1.5em}#tip{border:1px solid #47656e;border-radius:12px;padding:12px 14px;text-align:left;margin-top:20px}</style></head><body>
-<main><img src="icon-192.png" alt=""><h1>Тренажери</h1><p id="msg" role="status">Завантажую…</p>
+input:focus-visible,button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}#msg{min-height:1.5em;font-variant-numeric:tabular-nums}#bar{height:10px;border-radius:5px;background:#17374f;overflow:hidden;margin:14px 0}#bar i{display:block;height:100%;width:0;background:#ff7a29;border-radius:5px}[hidden]{display:none!important}.q{background:#17374f!important;color:#fff!important}#tip{border:1px solid #47656e;border-radius:12px;padding:12px 14px;text-align:left;margin-top:20px}</style></head><body>
+<main><img src="icon-192.png" alt=""><h1 id="ttl">Тренажери</h1><p id="msg" role="status">Відкриваю…</p><div id="bar" hidden><i></i></div><button id="later" class="q" hidden>Пізніше</button>
 <form id="f" hidden><label for="pw">Пароль</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button id="go">Відкрити</button></form>
 <p id="tip" hidden>Спершу додай додаток на екран: кнопка «Поділитися» (квадрат зі стрілкою), потім «На екран Home» («Add to Home Screen»). Пароль вводь уже в додатку.</p></main>
 <script>
 const $=i=>document.getElementById(i),KEY='tr-app-key',VER='tr-app-ver',CN='tr-content';
 const say=t=>$('msg').textContent=t,b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-const TY={html:'text/html; charset=utf-8',jpg:'image/jpeg',png:'image/png',js:'text/javascript; charset=utf-8'};
+const TY={html:'text/html; charset=utf-8',jpg:'image/jpeg',png:'image/png',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2',json:'application/json'};
 const home=new URL('app/index.html',location).href;
 const have=async()=>'caches'in self&&!!(await caches.match(home));
 const open_=()=>location.replace('app/');
 async function meta(){const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)throw 0;return r.json()}
 async function derive(pw,m){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim()),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(m.salt),iterations:m.iter},k,256))}
-async function load(key,m){
- const r=await fetch(m.file);if(!r.ok)throw new Error('net');const d=new Uint8Array(await r.arrayBuffer());
- const k=await crypto.subtle.importKey('raw',un(key),'AES-GCM',false,['decrypt']);let p;
- try{p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},k,d.subarray(12)))}catch(e){throw new Error('pw')}
- const n=new DataView(p.buffer).getUint32(0),list=JSON.parse(new TextDecoder().decode(p.subarray(4,4+n))),c=await caches.open(CN);let o=4+n;const keep=new Set;
- for(const[f,s]of list){const u=new URL('app/'+f,location).href;keep.add(u);await c.put(u,new Response(p.slice(o,o+s),{headers:{'Content-Type':TY[f.split('.').pop()]||'application/octet-stream'}}));o+=s}
- for(const q of await c.keys())if(!keep.has(q.url))await c.delete(q);
- ls(KEY,key);ls(VER,m.v)}
+/* the content is cut into packs named by what is inside. Only packs that are not here yet are fetched; a broken download goes on from where it stopped */
+const MAN=new URL('app/__packs',location).href,DLC='tr-dl';
+const packs=async()=>{try{return await(await(await caches.open(CN)).match(MAN)).json()}catch(e){return{}}};
+async function need(m){const h=await packs(),d=await caches.open(DLC),r=[];for(const p of m.packs)if(!h[p.n]||h[p.n].h!==p.h)r.push({...p,got:!!await d.match(new URL('p/'+p.h,location).href)});return r}
+const mb=n=>(n/1048576).toFixed(1).replace('.',',');
+async function load(key,m,L){
+ const k=await crypto.subtle.importKey('raw',un(key),'AES-GCM',false,['decrypt']),d=await caches.open(DLC),url=p=>new URL('p/'+p.h,location).href;
+ const open=async p=>{const b=new Uint8Array(await(await d.match(url(p))).arrayBuffer());let x;try{x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))}catch(e){throw new Error('pw')}return new Uint8Array(p.z?await new Response(new Blob([x]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():x)};
+ const all=L.reduce((a,p)=>a+p.s,0);let done=L.filter(p=>p.got).reduce((a,p)=>a+p.s,0);const bar=()=>{$('bar').hidden=false;$('bar').firstChild.style.width=Math.round(done/all*100)+'%';say(`Завантажено ${mb(done)} з ${mb(all)} МБ`)};if(all)bar();
+ const q=L.filter(p=>!p.got).sort((a,b)=>a.s-b.s);let first=true;
+ for(const p of q){let ok=0;for(let t=0;t<4&&!ok;t++){const was=done;try{const r=await fetch('p/'+p.h,{cache:'no-store'});if(!r.ok||!r.body)throw 0;const rd=r.body.getReader(),B=[];for(;;){const x=await Promise.race([rd.read(),new Promise((_,j)=>setTimeout(()=>j(0),25000))]);if(x.done)break;B.push(x.value);done+=x.value.length;bar()}const bl=new Blob(B);if(bl.size!==p.s)throw 0;await d.put(url(p),new Response(bl));ok=1}catch(e){done=was;bar();await new Promise(r=>setTimeout(r,700*(t+1)))}}if(!ok)throw new Error('net');if(first){first=false;await open(p)}}
+ say('Готую сторінки…');const c=await caches.open(CN),have=await packs(),now={};
+ for(const p of m.packs){const o=L.find(x=>x.n===p.n);if(!o){now[p.n]=have[p.n];continue}const x=await open(p),n=new DataView(x.buffer).getUint32(0),list=JSON.parse(new TextDecoder().decode(x.subarray(4,4+n)));let i=4+n;for(const[f,s]of list){await c.put(new URL('app/'+f,location).href,new Response(x.slice(i,i+s),{headers:{'Content-Type':TY[f.split('.').pop()]||'application/octet-stream'}}));i+=s}now[p.n]={h:p.h,f:list.map(q=>q[0])}}
+ const keep=new Set([MAN]);for(const n in now)for(const f of now[n].f)keep.add(new URL('app/'+f,location).href);
+ await c.put(MAN,new Response(JSON.stringify(now),{headers:{'Content-Type':'application/json'}}));for(const q of await c.keys())if(!keep.has(q.url))await c.delete(q);
+ await caches.delete(DLC);ls(KEY,key);ls(VER,m.v)}
+const keepIt=()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}};
 const ask=t=>{$('f').hidden=false;say(t);const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;$('tip').hidden=!!st};
 (async()=>{
  if(!('serviceWorker'in navigator)||!self.isSecureContext)return say('Цей браузер не підходить. Відкрий адресу в Safari.');
  try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready}catch(e){return say('Не вдалося встановити. Закрий вкладку приватного режиму і відкрий адресу в Safari ще раз.')}
- const ready=await have(),key=ls(KEY);let m=null;
- try{m=await Promise.race([meta(),new Promise((_,j)=>setTimeout(j,ready?2500:15000))])}catch(e){}
- if(ready&&(!m||m.v===ls(VER)))return open_();
- if(m&&key){say(ready?'Оновлюю…':'Завантажую…');try{await load(key,m);return open_()}catch(e){if(ready&&e.message!=='pw')return open_()}}
+ const ready=await have(),key=ls(KEY),forced=/[?&]u\b/.test(location.search);let m=null;
+ if(ready&&navigator.onLine===false&&!forced)return open_();
+ try{m=await Promise.race([meta(),new Promise((_,j)=>setTimeout(j,ready&&!forced?1800:15000))])}catch(e){}
+ if(ready&&(!m||!m.packs||m.v===ls(VER)))return open_();
+ if(m&&key){const L=await need(m),n=L.filter(p=>!p.got).reduce((a,p)=>a+p.s,0);$('ttl').textContent=ready?'Нова версія':'Тренажери';if(ready){$('later').hidden=false;$('later').onclick=open_}say(`Завантажую ${mb(n)} МБ…`);
+  try{await load(key,m,L);keepIt();return open_()}catch(e){if(ready&&e.message!=='pw'){say('Інтернет слабкий. Продовжу наступного разу з цього місця.');$('later').textContent='Відкрити додаток';return}if(e.message!=='pw')say('Завантаження зупинилось. Відкрий додаток ще раз: воно продовжиться з цього місця.');if(e.message!=='pw')return;await caches.delete(DLC)}}
  if(!m)return say('Немає інтернету. Перший раз додаток треба відкрити з інтернетом.');
  ask('Введи пароль. Це треба зробити один раз.');
  $('f').onsubmit=async e=>{e.preventDefault();if(!$('pw').value)return;$('go').disabled=true;say('Завантажую тренажери…');
-  try{await load(await derive($('pw').value,m),m);navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});open_()}
-  catch(x){say(x.message==='pw'?'Пароль неправильний. Спробуй ще раз.':'Не вдалося завантажити. Перевір інтернет і спробуй ще раз.');$('go').disabled=false}}
+  try{await load(await derive($('pw').value,m),m,await need(m));keepIt();open_()}
+  catch(x){if(x.message==='pw')await caches.delete(DLC);$('bar').hidden=true;say(x.message==='pw'?'Пароль неправильний. Спробуй ще раз.':'Не вдалося завантажити. Перевір інтернет і спробуй ще раз.');$('go').disabled=false}}
 })();
 </script></body></html>
