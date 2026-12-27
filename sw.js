@@ -8,6 +8,6 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url),base=new UR
  const p=u.pathname.slice(base.length);
  if(p.startsWith('app/')||p==='app'){const k=u.origin+u.pathname+(u.pathname.endsWith('/')?'index.html':'');
   return e.respondWith(caches.open(C).then(c=>c.match(k)).then(h=>h||(r.mode==='navigate'?Response.redirect(new URL('./',self.location).href,302):new Response('',{status:404}))))}
- if(p===''||p==='index.html')return {const me=new URL('./',self.location).href,net=fetch(r).then(n=>{if(n.ok){const q=n.clone();caches.open(S).then(c=>c.put('./',q))}return n}),old=caches.match(me);net.catch(()=>{});/* weak signal at sea: do not wait for the network longer than 2 s */return e.respondWith(old.then(h=>h?Promise.race([net,new Promise(k=>setTimeout(()=>k(h),2000))]).catch(()=>h.clone()):net))};
+ if(p===''||p==='index.html'){const me=new URL('./',self.location).href,net=fetch(r).then(n=>{if(n.ok){const q=n.clone();caches.open(S).then(c=>c.put('./',q))}return n}),old=caches.match(me);net.catch(()=>{});/* weak signal at sea: do not wait for the network longer than 2 s */return e.respondWith(old.then(h=>h?Promise.race([net,new Promise(k=>setTimeout(()=>k(h),2000))]).catch(()=>h.clone()):net))};
  if(p==='version.json'||p.startsWith('p/'))return;
  e.respondWith(caches.match(r).then(h=>h||fetch(r)))});
